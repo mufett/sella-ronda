@@ -62,14 +62,14 @@ footer{color:var(--mute);font-size:12px;margin-top:6px}
 <header>
   <div>
     <h1>⛷️ Sella Ronda – vrhovi prog</h1>
-    <div class="sub">Temperature ob 9:00, 12:00 in 15:00 · naslednjih 5 dni</div>
+    <div class="sub">Temperature ob 9:00, 12:00 in 15:00 · danes in naslednjih 5 dni</div>
     <div id="status">Nalagam …</div>
   </div>
   <button id="refresh" type="button">↻ Osveži</button>
 </header>
 
 <section class="card">
-  <h2>Pregled 5 dni (°C na višini žičnic)</h2>
+  <h2>Pregled: danes + 5 dni (°C na višini žičnic)</h2>
   <div class="scroll"><table class="ov" id="ov"></table></div>
   <div class="legend">Tapni na dan ali celico za podrobnosti spodaj.</div>
 </section>
@@ -114,7 +114,7 @@ var URL='https://api.open-meteo.com/v1/forecast?latitude='+SPOTS.map(function(s)
  +'&hourly=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,cloud_cover,precipitation,snowfall'
  +'&timezone=Europe%2FRome&forecast_days=7&wind_speed_unit=kmh';
 var KEY='sellaronda-cache-v1';
-var model=null, fetchedAt=0, loading=false, selDate=null, ref='cold';
+var model=null, fetchedAt=0, loading=false, selDate=null, ref='typ';
 var $=function(id){return document.getElementById(id)};
 
 function fmt(n,d){d=d||0;if(n==null||isNaN(n))return '–';var r=Math.round(n*Math.pow(10,d));var s=(Math.abs(r)/Math.pow(10,d)).toFixed(d).replace('.',',');return (r<0?'−':'')+s}
@@ -138,8 +138,8 @@ function build(arr){
 function visibleDates(){
   var now=romeNow(), all={};
   model.spots[0] && Object.keys(model.spots[0].by).forEach(function(d){all[d]=1});
-  var ds=Object.keys(all).sort().filter(function(d){return d>now.date||(d===now.date&&now.hour<15)});
-  return ds.slice(0,5);
+  var ds=Object.keys(all).sort().filter(function(d){return d>=now.date});
+  return ds.slice(0,6);
 }
 function isPast(d,h){var n=romeNow();return d<n.date||(d===n.date&&h<n.hour)}
 
@@ -178,36 +178,38 @@ function renderDetail(){
 }
 
 function layers(x){
-  var T=x.a, wet=(x.s>0.05||x.p>0.1), fog=(x.c===45||x.c===48);
-  var base=T<=-8?['👕','debel merino']:T<=0?['👕','merino 200']:T<=6?['👕','merino 150']:['👕','tanek sintetični'];
-  var mid=T<=-12?['🧶','puhasta jakna']:T<=-4?['🧶','debel flis']:T<=3?['🧶','tanek flis']:T<=8?['🧶','po želji, v nahrbtnik']:['🧶','ni potreben'];
-  var out=(wet||x.g>=50)?['🧥','hardshell (membrana)']:T<=-10?['🧥','topla smuč. jakna']:['🧥','softshell / smuč. jakna'];
-  var legs=T<=-10?['👖','smuč. hlače + termo spodnje']:T<=0?['👖','smuč. hlače + spodnje']:['👖','smučarske hlače'];
-  var head=T<=-8?['⛑️','čelada + kapica']:['⛑️','čelada'];
-  var neck=(T<=-10||x.w>=30)?['🧣','buff + maska za obraz']:T<=0?['🧣','buff']:['🧣','tanek buff'];
-  var hand=T<=-12?['🧤','palčniki + grelci']:T<=-4?['🧤','topli rokavice']:T<=3?['🧤','izolirane rokavice']:['🧤','tanke rokavice'];
+  var T=x.a, E=x.t-0.35*(x.t-x.a), wet=(x.s>0.05||x.p>0.1), fog=(x.c===45||x.c===48);
+  var base=E>=8?'tanka majica (sintetika)':E>=2?'merino 150':E>=-4?'merino 200':E>=-10?'merino 250':'debel merino 250+';
+  var mid=E>=6?'ni potreben (tanek v nahrbtnik)':E>=0?'tanek flis':E>=-5?'srednji flis':E>=-10?'debel flis':E>=-15?'lahka puhovka':'puhovka';
+  var out=(wet||x.g>=50)?'hardshell (membrana)':E>=2?'lahka softshell':E>=-8?'smučarska jakna':'topla smučarska jakna';
+  var legs=E>=2?'smučarske hlače':E>=-6?'hlače + tanke spodnjice':'hlače + debele spodnjice';
+  var head=T>=-2?'samo čelada':T>=-10?'čelada + tanka kapica':'čelada + balaklava';
+  var neck=(T<-8||x.w>=35)?'debel buff + maska':T>=2?'tanek buff':'buff';
+  var hand=T>=4?'tanke rokavice':T>=-2?'izolirane rokavice':T>=-8?'topli rokavice':T>=-14?'topli rokavice + grelci':'palčniki + grelci';
   var eyes=(x.cc>=70||wet||fog)?['🥽','očala kat. 1–2']:['🕶️','očala kat. 3–4'];
-  var sun=(x.cc<70&&!wet)?['🧴','SPF 50, ustnice']:['🧴','SPF 30 (UV gre skozi)'];
-  return [['Spodnji sloj',base],['Srednji sloj',mid],['Zunanji sloj',out],['Hlače',legs],['Glava',head],['Vrat in obraz',neck],['Roke',hand],['Oči',eyes],['Sonce',sun]];
+  var sun=(x.cc<70&&!wet)?'SPF 50, ustnice':'SPF 30 (UV gre skozi)';
+  return [['Spodnji sloj','👕',base],['Srednji sloj','🧶',mid],['Zunanji sloj','🧥',out],['Hlače','👖',legs],['Glava','⛑️',head],['Vrat in obraz','🧣',neck],['Roke','🧤',hand],['Oči',eyes[0],eyes[1]],['Sonce','🧴',sun]];
 }
 function pick(d,s){
-  if(ref==='cold'){
-    var best=null;
-    model.spots.forEach(function(sp){var x=sp.by[d]&&sp.by[d][s];if(x&&(!best||x.a<best.x.a))best={x:x,sp:sp}});
-    return best;
-  }
-  var sp=model.spots[+ref], x=sp.by[d]&&sp.by[d][s];
-  return x?{x:x,sp:sp}:null;
+  var list=[];
+  model.spots.forEach(function(sp){var x=sp.by[d]&&sp.by[d][s];if(x)list.push({x:x,sp:sp})});
+  if(!list.length)return null;
+  var sorted=list.slice().sort(function(a,b){return a.x.a-b.x.a});
+  var lo=sorted[0].x.a, hi=sorted[sorted.length-1].x.a, r;
+  if(ref==='cold')r=sorted[0];
+  else if(ref==='typ')r=sorted[Math.floor((sorted.length-1)/2)];
+  else{var sp=model.spots[+ref], x=sp.by[d]&&sp.by[d][s];if(!x)return null;r={x:x,sp:sp}}
+  return {x:r.x,sp:r.sp,lo:lo,hi:hi};
 }
 function renderGear(){
   var d=selDate, picks=SLOTS.map(function(s){return pick(d,s)});
-  var h='<thead><tr><th></th>'+SLOTS.map(function(s,i){var p=picks[i];return '<th>'+s+':00<small>'+(p?fmt(p.x.a)+'° obč.':'–')+(ref==='cold'&&p?' · '+p.sp.n:'')+'</small></th>'}).join('')+'</tr></thead><tbody>';
+  var h='<thead><tr><th></th>'+SLOTS.map(function(s,i){var p=picks[i];return '<th>'+s+':00<small>'+(p?fmt(p.x.a)+'° obč.':'–')+(p?'<br>točke: '+fmt(p.lo)+' … '+fmt(p.hi)+'°':'')+(ref!=='typ'&&p?'<br>'+p.sp.n:'')+'</small></th>'}).join('')+'</tr></thead><tbody>';
   var L=picks.map(function(p){return p?layers(p.x):null});
   for(var r=0;r<9;r++){
-    var name=(L.find(function(l){return l})||[])[r];
-    if(!name)continue;
-    h+='<tr><td class="l">'+name[0]+'</td>';
-    L.forEach(function(l){h+=l?'<td><span class="e">'+l[r][1][0]+'</span>'+l[r][1][1]+'</td>':'<td>–</td>'});
+    var row=(L.find(function(l){return l})||[])[r];
+    if(!row)continue;
+    h+='<tr><td class="l">'+row[0]+'</td>';
+    L.forEach(function(l){h+=l?'<td><span class="e">'+l[r][1]+'</span>'+l[r][2]+'</td>':'<td>–</td>'});
     h+='</tr>';
   }
   $('gear').innerHTML=h+'</tbody>';
@@ -219,11 +221,17 @@ function renderGear(){
   var ap=picks.filter(Boolean).map(function(p){return p.x.a});
   if(ap.length>1&&Math.max.apply(null,ap)-Math.min.apply(null,ap)>=5)notes.push(['','🔁 Čez dan se otopli za '+fmt(Math.max.apply(null,ap)-Math.min.apply(null,ap))+'°: zjutraj topleje, opoldne snemi srednji sloj (zato naj bo zunanji z zračniki).']);
   if(all.length&&Math.max.apply(null,all)-Math.min.apply(null,all)>=10)notes.push(['','🎒 Med najhladnejšo in najtoplejšo točko je '+fmt(Math.max.apply(null,all)-Math.min.apply(null,all))+'°: v nahrbtnik rezervne rokavice in tanek topel sloj (puhovka ali flis).']);
+  if(ref==='typ'){
+    var cold=null;
+    model.spots.forEach(function(sp){SLOTS.forEach(function(s){var x=sp.by[d]&&sp.by[d][s];if(x&&(!cold||x.a<cold.a))cold={a:x.a,n:sp.n,h:s}})});
+    var typ=picks.filter(Boolean).map(function(p){return p.x.a});
+    if(cold&&typ.length&&Math.min.apply(null,typ)-cold.a>=4)notes.push(['','🥶 Najhladneje je na točki '+cold.n+' ob '+cold.h+':00 ('+fmt(cold.a)+'° obč.): tam dodaj debelejšo kapico ali sloj ali izberi »Najhladnejša točka« zgoraj.']);
+  }
   if(!notes.length)notes.push(['','✅ Brez posebnih opozoril za ta dan.']);
   $('notes').innerHTML=notes.map(function(n){return '<li class="'+n[0]+'">'+n[1]+'</li>'}).join('');
 }
 function renderRefSelect(){
-  var sel=$('ref'), h='<option value="cold">Najhladnejša točka</option>';
+  var sel=$('ref'), h='<option value="typ">Tipična točka (srednja po vrsti)</option><option value="cold">Najhladnejša točka (vrh)</option>';
   model.spots.forEach(function(sp,i){h+='<option value="'+i+'">'+sp.n+' ('+sp.e+' m)</option>'});
   sel.innerHTML=h; sel.value=ref;
 }
