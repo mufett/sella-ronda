@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sella Ronda – napoved na vrhovih</title>
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--ink:#14202e;--mute:#5d6b7c;--line:#dde3ea;--acc:#1f6feb;--warn:#c2410c;--warnbg:#fff1e6}
+@media (prefers-color-scheme:dark){:root{--bg:#0e141b;--card:#161e28;--ink:#e8eef5;--mute:#93a1b2;--line:#27323f;--acc:#6aa5ff;--warn:#ffb072;--warnbg:#2b1d12}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:980px;margin:0 auto;padding:14px 12px 40px}
+header{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:20px;margin:0}
+h2{font-size:15px;margin:0 0 8px;letter-spacing:.2px}
+.sub{color:var(--mute);font-size:13px;margin-top:2px}
+button{font:inherit;color:inherit;cursor:pointer}
+#refresh{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:600}
+#refresh:disabled{opacity:.6}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th,td{padding:0;text-align:center}
+.ov th.day{padding:6px 2px;font-size:12px;border-left:2px solid var(--card);background:none;cursor:pointer}
+.ov th.day button{all:unset;display:block;width:100%;padding:5px 2px;border-radius:6px;font-weight:600;cursor:pointer}
+.ov th.day.sel button{background:var(--acc);color:#fff}
+.ov th.h{font-size:10px;color:var(--mute);font-weight:500;padding:2px 0}
+.ov td{font-size:12.5px;font-weight:600;height:30px;min-width:34px;border-top:1px solid var(--card);cursor:pointer}
+.ov td.d0{border-left:2px solid var(--card)}
+.ov .name{position:sticky;left:0;background:var(--card);text-align:left;font-size:12px;padding:0 8px 0 0;min-width:112px;z-index:1;white-space:nowrap}
+.ov .name small,.det .name small{color:var(--mute);display:block;font-size:10.5px}
+.past{opacity:.38}
+.det th{font-size:12px;color:var(--mute);font-weight:600;padding:4px}
+.det td{padding:7px 4px;border-top:1px solid var(--card);vertical-align:top}
+.det .name{text-align:left;font-size:13px;font-weight:600;padding:7px 6px 7px 0;vertical-align:middle;min-width:104px}
+.det .c{border-radius:8px;padding:5px 2px}
+.det .t{font-size:18px;font-weight:700;line-height:1.1}
+.det .f{font-size:11px;color:var(--mute)}
+.det .w{font-size:11px;color:var(--mute);margin-top:2px}
+.det .w.hi{color:var(--warn);font-weight:700}
+.det tr.ref .name{color:var(--acc)}
+.det tbody tr{cursor:pointer}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:100%}
+.gear th{font-size:12px;padding:4px 2px;vertical-align:bottom}
+.gear th small{display:block;color:var(--mute);font-weight:500;font-size:11px}
+.gear td{padding:7px 3px;border-top:1px solid var(--line);font-size:12.5px;vertical-align:middle}
+.gear td.l{text-align:left;white-space:nowrap;font-size:13px;color:var(--mute);padding-right:6px}
+.gear td span.e{font-size:19px;display:block;line-height:1.1}
+.notes{list-style:none;padding:0;margin:10px 0 0}
+.notes li{padding:7px 9px;border-radius:8px;background:var(--bg);margin-bottom:6px;font-size:13px}
+.notes li.w{background:var(--warnbg);color:var(--warn)}
+.legend{font-size:12px;color:var(--mute);margin-top:8px}
+#status{font-size:12px;color:var(--mute)}
+#status.err{color:var(--warn);font-weight:600}
+footer{color:var(--mute);font-size:12px;margin-top:6px}
+</style>
+</head>
+<body>
+<main>
+<noscript><div class="card" style="border-color:#c2410c"><b>⚠️ JavaScript je izklopljen.</b> Predogled v aplikaciji Datoteke ga ne zažene, zato se napoved ne naloži. Odpri stran v pravem brskalniku (Safari/Chrome) preko spletnega naslova ali na računalniku.</div></noscript>
+<header>
+  <div>
+    <h1>⛷️ Sella Ronda – vrhovi prog</h1>
+    <div class="sub">Temperature ob 9:00, 12:00 in 15:00 · naslednjih 5 dni</div>
+    <div id="status">Nalagam …</div>
+  </div>
+  <button id="refresh" type="button">↻ Osveži</button>
+</header>
+
+<section class="card">
+  <h2>Pregled 5 dni (°C na višini žičnic)</h2>
+  <div class="scroll"><table class="ov" id="ov"></table></div>
+  <div class="legend">Tapni na dan ali celico za podrobnosti spodaj.</div>
+</section>
+
+<section class="card">
+  <h2 id="dayTitle">Podrobnosti</h2>
+  <div class="scroll"><table class="det" id="det"></table></div>
+  <div class="legend">Velika številka = temperatura zraka, »obč.« = občutena (z vetrom). 💨 = veter (sunki). Tapni vrstico, da po njej izračunam oblačenje.</div>
+</section>
+
+<section class="card">
+  <h2>🧅 Oblačenje po slojih</h2>
+  <div class="row">
+    <label for="ref" class="sub">Računaj za:</label>
+    <select id="ref"></select>
+  </div>
+  <div class="scroll"><table class="gear" id="gear"></table></div>
+  <ul class="notes" id="notes"></ul>
+  <div class="legend">Spodnji sloj odvaja znoj, srednji izolira, zunanji ščiti pred vetrom in vlago. Priporočilo sledi <b>občutenim</b> temperaturam in je izhodišče, ne zakon.</div>
+</section>
+
+<footer>Vir: Open-Meteo (model za višino točke, ne za dolino). Koordinate točk so približne, višina je nastavljena ročno. Ob zaprtju žičnic zaradi vetra vedno preveri uradne objave Dolomiti Superski.</footer>
+</main>
+
+<script>
+(function(){
+'use strict';
+var SPOTS=[
+ {n:'Sass Pordoi',lat:46.5100,lon:11.8130,e:2950},
+ {n:'Belvedere',lat:46.4770,lon:11.7800,e:2400},
+ {n:'Passo Sella',lat:46.5090,lon:11.7660,e:2244},
+ {n:'Passo Pordoi',lat:46.4880,lon:11.8150,e:2239},
+ {n:'Ciampinoi (Selva)',lat:46.5440,lon:11.7600,e:2254},
+ {n:'Passo Gardena',lat:46.5497,lon:11.7857,e:2121},
+ {n:'Col Alt (Corvara)',lat:46.5500,lon:11.8750,e:2000},
+ {n:'Passo Campolongo',lat:46.5061,lon:11.8745,e:1875}
+].sort(function(a,b){return b.e-a.e});
+var SLOTS=[9,12,15], DN=['ned','pon','tor','sre','čet','pet','sob'];
+var URL='https://api.open-meteo.com/v1/forecast?latitude='+SPOTS.map(function(s){return s.lat}).join(',')
+ +'&longitude='+SPOTS.map(function(s){return s.lon}).join(',')
+ +'&elevation='+SPOTS.map(function(s){return s.e}).join(',')
+ +'&hourly=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,cloud_cover,precipitation,snowfall'
+ +'&timezone=Europe%2FRome&forecast_days=7&wind_speed_unit=kmh';
+var KEY='sellaronda-cache-v1';
+var model=null, fetchedAt=0, loading=false, selDate=null, ref='cold';
+var $=function(id){return document.getElementById(id)};
+
+function fmt(n,d){d=d||0;if(n==null||isNaN(n))return '–';var r=Math.round(n*Math.pow(10,d));var s=(Math.abs(r)/Math.pow(10,d)).toFixed(d).replace('.',',');return (r<0?'−':'')+s}
+function ico(c){if(c===0)return'☀️';if(c===1)return'🌤️';if(c===2)return'⛅';if(c===3)return'☁️';if(c===45||c===48)return'🌫️';if(c>=51&&c<=57)return'🌦️';if(c>=61&&c<=67)return'🌧️';if(c>=71&&c<=77)return'🌨️';if(c>=80&&c<=82)return'🌦️';if(c===85||c===86)return'🌨️';if(c>=95)return'⛈️';return'☁️'}
+function tint(t){var x=Math.max(-20,Math.min(8,t));var h=225-(x+20)/28*195;return 'hsl('+h.toFixed(0)+' 75% 52% / .22)'}
+function romeNow(){var s=new Date().toLocaleString('sv-SE',{timeZone:'Europe/Rome'});return {date:s.slice(0,10),hour:parseInt(s.slice(11,13),10)}}
+function dlabel(d){var p=d.split('-');var dt=new Date(Date.UTC(+p[0],+p[1]-1,+p[2],12));return DN[dt.getUTCDay()]+' '+(+p[2])+'.'+(+p[1])+'.'}
+
+function build(arr){
+  var spots=SPOTS.map(function(sp,i){
+    var h=arr[i].hourly, by={};
+    h.time.forEach(function(ts,k){
+      var d=ts.slice(0,10), hr=parseInt(ts.slice(11,13),10);
+      if(SLOTS.indexOf(hr)<0)return;
+      (by[d]=by[d]||{})[hr]={t:h.temperature_2m[k],a:h.apparent_temperature[k],c:h.weather_code[k],w:h.wind_speed_10m[k],g:h.wind_gusts_10m[k],cc:h.cloud_cover[k],p:h.precipitation[k],s:h.snowfall[k]};
+    });
+    return {n:sp.n,e:sp.e,by:by};
+  });
+  return {spots:spots};
+}
+function visibleDates(){
+  var now=romeNow(), all={};
+  model.spots[0] && Object.keys(model.spots[0].by).forEach(function(d){all[d]=1});
+  var ds=Object.keys(all).sort().filter(function(d){return d>now.date||(d===now.date&&now.hour<15)});
+  return ds.slice(0,5);
+}
+function isPast(d,h){var n=romeNow();return d<n.date||(d===n.date&&h<n.hour)}
+
+function renderOverview(ds){
+  var t=$('ov'),h='<thead><tr><th></th>';
+  ds.forEach(function(d){h+='<th class="day'+(d===selDate?' sel':'')+'" colspan="3" data-d="'+d+'"><button type="button">'+dlabel(d)+'</button></th>'});
+  h+='</tr><tr><th></th>';
+  ds.forEach(function(){SLOTS.forEach(function(s,i){h+='<th class="h">'+s+'h</th>'})});
+  h+='</tr></thead><tbody>';
+  model.spots.forEach(function(sp){
+    h+='<tr><th class="name">'+sp.n+'<small>'+sp.e+' m</small></th>';
+    ds.forEach(function(d){SLOTS.forEach(function(s,i){
+      var x=sp.by[d]&&sp.by[d][s];
+      h+='<td class="'+(i===0?'d0 ':'')+(isPast(d,s)?'past':'')+'" data-d="'+d+'"'+(x?' style="background:'+tint(x.t)+'"':'')+'>'+(x?fmt(x.t):'–')+'</td>';
+    })});
+    h+='</tr>';
+  });
+  t.innerHTML=h+'</tbody>';
+}
+function renderDetail(){
+  var d=selDate;
+  $('dayTitle').textContent='Podrobnosti · '+dlabel(d);
+  var h='<thead><tr><th></th>'+SLOTS.map(function(s){return '<th>'+s+':00</th>'}).join('')+'</tr></thead><tbody>';
+  model.spots.forEach(function(sp,i){
+    h+='<tr data-i="'+i+'" class="'+(ref==String(i)?'ref':'')+'"><th class="name">'+sp.n+'<small>'+sp.e+' m</small></th>';
+    SLOTS.forEach(function(s){
+      var x=sp.by[d]&&sp.by[d][s];
+      if(!x){h+='<td>–</td>';return}
+      var wet=x.s>0.05?'❄️ '+fmt(x.s,1)+' cm':(x.p>0.05?'💧 '+fmt(x.p,1)+' mm':'');
+      h+='<td class="'+(isPast(d,s)?'past':'')+'"><div class="c" style="background:'+tint(x.a)+'"><div class="t">'+ico(x.c)+' '+fmt(x.t)+'°</div><div class="f">obč. '+fmt(x.a)+'°</div>'
+       +'<div class="w'+(x.g>=60||x.w>=40?' hi':'')+'">💨 '+fmt(x.w)+' ('+fmt(x.g)+')</div>'+(wet?'<div class="w">'+wet+'</div>':'')+'</div></td>';
+    });
+    h+='</tr>';
+  });
+  $('det').innerHTML=h+'</tbody>';
+}
+
+function layers(x){
+  var T=x.a, wet=(x.s>0.05||x.p>0.1), fog=(x.c===45||x.c===48);
+  var base=T<=-8?['👕','debel merino']:T<=0?['👕','merino 200']:T<=6?['👕','merino 150']:['👕','tanek sintetični'];
+  var mid=T<=-12?['🧶','puhasta jakna']:T<=-4?['🧶','debel flis']:T<=3?['🧶','tanek flis']:T<=8?['🧶','po želji, v nahrbtnik']:['🧶','ni potreben'];
+  var out=(wet||x.g>=50)?['🧥','hardshell (membrana)']:T<=-10?['🧥','topla smuč. jakna']:['🧥','softshell / smuč. jakna'];
+  var legs=T<=-10?['👖','smuč. hlače + termo spodnje']:T<=0?['👖','smuč. hlače + spodnje']:['👖','smučarske hlače'];
+  var head=T<=-8?['⛑️','čelada + kapica']:['⛑️','čelada'];
+  var neck=(T<=-10||x.w>=30)?['🧣','buff + maska za obraz']:T<=0?['🧣','buff']:['🧣','tanek buff'];
+  var hand=T<=-12?['🧤','palčniki + grelci']:T<=-4?['🧤','topli rokavice']:T<=3?['🧤','izolirane rokavice']:['🧤','tanke rokavice'];
+  var eyes=(x.cc>=70||wet||fog)?['🥽','očala kat. 1–2']:['🕶️','očala kat. 3–4'];
+  var sun=(x.cc<70&&!wet)?['🧴','SPF 50, ustnice']:['🧴','SPF 30 (UV gre skozi)'];
+  return [['Spodnji sloj',base],['Srednji sloj',mid],['Zunanji sloj',out],['Hlače',legs],['Glava',head],['Vrat in obraz',neck],['Roke',hand],['Oči',eyes],['Sonce',sun]];
+}
+function pick(d,s){
+  if(ref==='cold'){
+    var best=null;
+    model.spots.forEach(function(sp){var x=sp.by[d]&&sp.by[d][s];if(x&&(!best||x.a<best.x.a))best={x:x,sp:sp}});
+    return best;
+  }
+  var sp=model.spots[+ref], x=sp.by[d]&&sp.by[d][s];
+  return x?{x:x,sp:sp}:null;
+}
+function renderGear(){
+  var d=selDate, picks=SLOTS.map(function(s){return pick(d,s)});
+  var h='<thead><tr><th></th>'+SLOTS.map(function(s,i){var p=picks[i];return '<th>'+s+':00<small>'+(p?fmt(p.x.a)+'° obč.':'–')+(ref==='cold'&&p?' · '+p.sp.n:'')+'</small></th>'}).join('')+'</tr></thead><tbody>';
+  var L=picks.map(function(p){return p?layers(p.x):null});
+  for(var r=0;r<9;r++){
+    var name=(L.find(function(l){return l})||[])[r];
+    if(!name)continue;
+    h+='<tr><td class="l">'+name[0]+'</td>';
+    L.forEach(function(l){h+=l?'<td><span class="e">'+l[r][1][0]+'</span>'+l[r][1][1]+'</td>':'<td>–</td>'});
+    h+='</tr>';
+  }
+  $('gear').innerHTML=h+'</tbody>';
+
+  var notes=[], maxG=0, all=[];
+  model.spots.forEach(function(sp){SLOTS.forEach(function(s){var x=sp.by[d]&&sp.by[d][s];if(x){maxG=Math.max(maxG,x.g);all.push(x.a)}})});
+  if(maxG>=60)notes.push(['w','⚠️ Sunki do '+fmt(maxG)+' km/h: možne zapore žičnic, Sella Ronda lahko ne bo prevozna v celoti.']);
+  else if(maxG>=40)notes.push(['w','💨 Močan veter (sunki do '+fmt(maxG)+' km/h): maska za obraz, hardshell, pazi na izpostavljene grebene.']);
+  var ap=picks.filter(Boolean).map(function(p){return p.x.a});
+  if(ap.length>1&&Math.max.apply(null,ap)-Math.min.apply(null,ap)>=5)notes.push(['','🔁 Čez dan se otopli za '+fmt(Math.max.apply(null,ap)-Math.min.apply(null,ap))+'°: zjutraj topleje, opoldne snemi srednji sloj (zato naj bo zunanji z zračniki).']);
+  if(all.length&&Math.max.apply(null,all)-Math.min.apply(null,all)>=10)notes.push(['','🎒 Med najhladnejšo in najtoplejšo točko je '+fmt(Math.max.apply(null,all)-Math.min.apply(null,all))+'°: v nahrbtnik rezervne rokavice in tanek topel sloj (puhovka ali flis).']);
+  if(!notes.length)notes.push(['','✅ Brez posebnih opozoril za ta dan.']);
+  $('notes').innerHTML=notes.map(function(n){return '<li class="'+n[0]+'">'+n[1]+'</li>'}).join('');
+}
+function renderRefSelect(){
+  var sel=$('ref'), h='<option value="cold">Najhladnejša točka</option>';
+  model.spots.forEach(function(sp,i){h+='<option value="'+i+'">'+sp.n+' ('+sp.e+' m)</option>'});
+  sel.innerHTML=h; sel.value=ref;
+}
+function render(){
+  var ds=visibleDates();
+  if(!ds.length)return;
+  if(ds.indexOf(selDate)<0)selDate=ds[0];
+  renderOverview(ds); renderDetail(); renderGear();
+}
+function setStatus(msg,err){var s=$('status');s.textContent=msg;s.className=err?'err':''}
+function stamp(ms){var d=new Date(ms);return d.toLocaleTimeString('sl-SI',{hour:'2-digit',minute:'2-digit'})}
+
+function load(){
+  if(loading)return; loading=true; $('refresh').disabled=true; setStatus('Osvežujem …');
+  var ac=('AbortController' in window)?new AbortController():null, to=setTimeout(function(){if(ac)ac.abort()},15000);
+  fetch(URL,{cache:'no-store',signal:ac?ac.signal:undefined}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){
+    var arr=Array.isArray(j)?j:[j];
+    model=build(arr); fetchedAt=Date.now();
+    try{localStorage.setItem(KEY,JSON.stringify({m:model,t:fetchedAt}))}catch(e){}
+    renderRefSelect(); render(); setStatus('Posodobljeno ob '+stamp(fetchedAt));
+  }).catch(function(e){
+    if(!model){try{var c=JSON.parse(localStorage.getItem(KEY)||'null');if(c){model=c.m;fetchedAt=c.t;renderRefSelect();render()}}catch(x){}}
+    setStatus(model?'Ni povezave – prikazani stari podatki iz '+stamp(fetchedAt)+' ('+e.message+')':'Napovedi ni bilo mogoče naložiti: '+e.message,true);
+  }).then(function(){clearTimeout(to);loading=false;$('refresh').disabled=false});
+}
+
+$('refresh').addEventListener('click',load);
+$('ref').addEventListener('change',function(e){ref=e.target.value;if(model){renderDetail();renderGear()}});
+$('ov').addEventListener('click',function(e){var el=e.target.closest('[data-d]');if(!el||!model)return;selDate=el.getAttribute('data-d');render()});
+$('det').addEventListener('click',function(e){var tr=e.target.closest('tr[data-i]');if(!tr||!model)return;ref=tr.getAttribute('data-i');$('ref').value=ref;renderDetail();renderGear()});
+function maybe(){if(!document.hidden&&Date.now()-fetchedAt>5*60*1000)load()}
+document.addEventListener('visibilitychange',maybe);
+window.addEventListener('focus',maybe);
+window.addEventListener('pageshow',function(e){if(e.persisted)load()});
+setInterval(maybe,60*1000);
+load();
+})();
+</script>
+</body>
+</html>
